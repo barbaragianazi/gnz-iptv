@@ -2,6 +2,13 @@
   "appId": "br.gnz.iptv",
   "appName": "gnz.iptv",
   "webDir": "www",
-  "server": { "androidScheme": "http", "cleartext": true },
-  "android": { "allowMixedContent": true }
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true,
+    "adjustMarginsForEdgeToEdge": "force"
+  },
+  "backgroundColor": "#0d0d0d"
 }

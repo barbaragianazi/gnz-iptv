@@ -42,6 +42,7 @@
     <h2>Conteúdo</h2>
     <button id="abaLive">TV ao vivo</button>
     <button id="abaVod">Filmes</button>
+    <button id="abaSeries">Séries</button>
     <h2>Categorias</h2>
     <div id="categorias"></div>
     <h2>Itens</h2>
@@ -170,44 +171,86 @@
     return b;
   }
 
+  var ABAS = {
+    live: { botao: 'abaLive', categorias: 'get_live_categories', itens: 'get_live_streams', nome: 'TV ao vivo' },
+    vod: { botao: 'abaVod', categorias: 'get_vod_categories', itens: 'get_vod_streams', nome: 'filmes' },
+    series: { botao: 'abaSeries', categorias: 'get_series_categories', itens: 'get_series', nome: 'séries' }
+  };
+
   function abrirAba(novo) {
     tipo = novo;
     var meu = ++pedido;
-    $('abaLive').classList.toggle('ativo', tipo === 'live');
-    $('abaVod').classList.toggle('ativo', tipo === 'vod');
+    Object.keys(ABAS).forEach(function (k) { $(ABAS[k].botao).classList.toggle('ativo', k === tipo); });
     $('categorias').textContent = 'Carregando...';
     $('itens').textContent = '';
-    api(tipo === 'live' ? 'get_live_categories' : 'get_vod_categories').then(function (lista) {
+    api(ABAS[tipo].categorias).then(function (lista) {
       if (meu !== pedido) return;
       $('categorias').textContent = '';
-      log(lista.length > 0, lista.length + ' categorias de ' + (tipo === 'live' ? 'TV ao vivo' : 'filmes'));
-      lista.slice(0, 30).forEach(function (c) {
+      log(lista.length > 0, lista.length + ' categorias de ' + ABAS[tipo].nome);
+      lista.forEach(function (c) {
         $('categorias').appendChild(botao(c.category_name, function () { abrirCategoria(c.category_id); }));
       });
     }).catch(explicarFalha);
   }
-  $('abaLive').addEventListener('click', function () { abrirAba('live'); });
-  $('abaVod').addEventListener('click', function () { abrirAba('vod'); });
+  Object.keys(ABAS).forEach(function (k) {
+    $(ABAS[k].botao).addEventListener('click', function () { abrirAba(k); });
+  });
+
+  function reproduzir(item) {
+    atual = item;
+    tocar();
+    mostrarProgramacao();
+    video.scrollIntoView({ block: 'center' });
+  }
 
   function abrirCategoria(id) {
     var meu = ++pedido;
     var t = tipo;
     $('itens').textContent = 'Carregando...';
-    api(t === 'live' ? 'get_live_streams' : 'get_vod_streams', { category_id: id }).then(function (lista) {
+    api(ABAS[t].itens, { category_id: id }).then(function (lista) {
       if (meu !== pedido) return;
       $('itens').textContent = '';
-      lista.slice(0, 40).forEach(function (item) {
+      lista.slice(0, 200).forEach(function (item) {
         $('itens').appendChild(botao(item.name, function () {
-          atual = { tipo: t, id: item.stream_id, nome: item.name, ext: item.container_extension || 'mp4' };
-          tocar();
-          mostrarProgramacao();
+          if (t === 'series') { abrirSerie(item, id); return; }
+          reproduzir({ tipo: t, id: item.stream_id, nome: item.name, ext: item.container_extension || 'mp4' });
         }));
       });
     }).catch(explicarFalha);
   }
 
+  function abrirSerie(serie, categoria) {
+    var meu = ++pedido;
+    $('itens').textContent = 'Carregando...';
+    api('get_series_info', { series_id: serie.series_id }).then(function (info) {
+      if (meu !== pedido) return;
+      var temporadas = (info && info.episodes) || {};
+      var chaves = Object.keys(temporadas).sort(function (a, b) { return Number(a) - Number(b); });
+      var barra = document.createElement('div');
+      var episodios = document.createElement('div');
+      $('itens').textContent = '';
+      $('itens').appendChild(botao('← Voltar às séries', function () { abrirCategoria(categoria); }));
+      $('itens').appendChild(barra);
+      $('itens').appendChild(episodios);
+      if (!chaves.length) { log(false, 'Série sem episódios na lista.'); return; }
+      function mostrar(chave) {
+        episodios.textContent = '';
+        temporadas[chave].forEach(function (ep) {
+          var nome = ep.title || (serie.name + ' ' + ep.episode_num);
+          episodios.appendChild(botao(nome, function () {
+            reproduzir({ tipo: 'series', id: ep.id, nome: nome, ext: ep.container_extension || 'mp4' });
+          }));
+        });
+      }
+      chaves.forEach(function (chave) {
+        barra.appendChild(botao('Temporada ' + (temporadas[chave][0].season || chave), function () { mostrar(chave); }));
+      });
+      mostrar(chaves[0]);
+    }).catch(explicarFalha);
+  }
+
   function enderecoDoVideo() {
-    var pasta = atual.tipo === 'live' ? 'live' : 'movie';
+    var pasta = { live: 'live', vod: 'movie', series: 'series' }[atual.tipo];
     var ext = atual.tipo === 'live' ? 'm3u8' : atual.ext;
     return conta.base + '/' + pasta + '/' + encodeURIComponent(conta.usuario) + '/' +
       encodeURIComponent(conta.senha) + '/' + encodeURIComponent(atual.id) + '.' + encodeURIComponent(ext);
@@ -226,9 +269,11 @@
     var ehHls = atual.tipo === 'live' || atual.ext === 'm3u8';
     var temHls = window.Hls && window.Hls.isSupported();
     var naTv = /Web0S|webOS/i.test(navigator.userAgent);
-    var usarHls = ehHls && temHls && (modo === 'hls' || (modo === 'auto' && !naTv));
+    // no app instalado o player nativo funciona e o hls.js não
+    var noApp = !!(window.Capacitor && window.Capacitor.isNativePlatform());
+    var usarHls = ehHls && temHls && (modo === 'hls' || (modo === 'auto' && !naTv && !noApp));
     $('tocando').textContent = atual.nome;
-    log(null, 'Tocando ' + (atual.tipo === 'live' ? 'canal' : 'filme (' + atual.ext + ')') + ' com ' + (usarHls ? 'hls.js' : 'player nativo'));
+    log(null, 'Tocando ' + (atual.tipo === 'live' ? 'canal' : (atual.tipo === 'vod' ? 'filme' : 'episódio') + ' (' + atual.ext + ')') + ' com ' + (usarHls ? 'hls.js' : 'player nativo'));
     if (modo === 'hls' && !usarHls) log(null, 'hls.js não se aplica aqui; usei o nativo.');
     if (usarHls) {
       var reparos = 0;
