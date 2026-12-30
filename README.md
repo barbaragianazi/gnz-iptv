@@ -18,3 +18,5 @@ Página de teste para validar um player pessoal de IPTV (Xtream Codes) no navega
 
 ## APK (Android)
 O GitHub gera o APK a cada mudança (aba **Actions**). O arquivo fica em **Releases**, como `gnz-iptv.apk`.
+
+Design baseado na GNZ.TV. Fonte Hanken Grotesk (SIL OFL, em `fonts/`).

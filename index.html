@@ -5,98 +5,192 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<title>gnz.iptv. | teste</title>
+<meta name="theme-color" content="#0b0c0a">
+<title>gnz.iptv</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 16px; background: #0d0d0d; color: #f2f2f2; font: 16px/1.4 system-ui, sans-serif; }
-  main { max-width: 960px; margin: 0 auto; }
-  h1 { font-size: 24px; margin: 0 0 4px; }
-  h2 { font-size: 18px; margin: 24px 0 8px; }
-  p { margin: 4px 0; color: #bbb; }
-  label { display: block; margin: 12px 0 4px; }
-  input { width: 100%; padding: 12px; font-size: 16px; border-radius: 8px; border: 2px solid #333; background: #1a1a1a; color: #fff; }
-  button { padding: 12px 16px; margin: 4px 4px 0 0; font-size: 16px; border-radius: 8px; border: 2px solid #333; background: #1a1a1a; color: #fff; cursor: pointer; }
-  button.primario, button.ativo { background: #ccff00; border-color: #ccff00; color: #000; }
-  button:focus, input:focus { outline: 4px solid #ccff00; outline-offset: 2px; }
-  video { width: 100%; max-height: 60vh; background: #000; border-radius: 8px; }
-  #diag { background: #151515; border-radius: 8px; padding: 12px; font: 13px/1.6 monospace; white-space: pre-wrap; word-break: break-word; }
-  [hidden] { display: none; }
+/* Mesmos tokens da GNZ.TV. Hanken Grotesk: SIL OFL (fonts/). */
+@font-face { font-family: "Hanken Grotesk"; src: url("fonts/hanken-grotesk-latin.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+:root {
+  --font: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --lime: #ccff00; --bg: #0b0c0a; --surface: #161814; --surface-2: #22251f; --line: #3a3e35;
+  --text: #f4f6ef; --text-2: #b3b8aa; --on-lime: #0b0c0a;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); color: var(--text); font-family: var(--font); line-height: 1.4; }
+body { margin: 0; padding-bottom: 4.5rem; }
+h1, h2, p { margin: 0; }
+h2 { font-size: 1.125rem; }
+.muted { color: var(--text-2); font-size: .875rem; }
+button, input, .arquivo { font: inherit; color: inherit; }
+button, .arquivo { min-height: 2.75rem; padding: .5rem 1rem; background: var(--surface-2); border: 0; border-radius: .375rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.primary { background: var(--lime); color: var(--on-lime); }
+input { width: 100%; min-height: 2.75rem; padding: .5rem .75rem; background: var(--bg); border: 1px solid #7d8373; border-radius: .375rem; }
+button:focus-visible, input:focus-visible, .arquivo:focus-within { outline: 3px solid var(--lime); outline-offset: 2px; }
+.primary:focus-visible { outline-color: var(--text); }
+
+.topo { padding: .75rem 1rem; font-size: 1.5rem; font-weight: 800; letter-spacing: -.04em; }
+.topo b { color: var(--lime); }
+.abas { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; display: flex; background: var(--bg); border-top: 1px solid var(--line); }
+.abas button { flex: 1; min-height: 3.5rem; background: none; border-radius: 0; color: var(--text-2); font-size: .875rem; }
+.abas button[aria-current="page"] { color: var(--lime); }
+
+.palco { background: #000; position: relative; }
+video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.sair { position: absolute; z-index: 2; top: .75rem; right: .75rem; min-width: 2.75rem; background: rgba(0, 0, 0, .55); border-radius: 50%; }
+.palco.cheia { position: fixed; z-index: 100; inset: 0; }
+.palco.cheia video { width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; }
+
+.bloco { padding: .75rem 1rem; display: grid; gap: .5rem; }
+.linha { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.arquivo { display: inline-flex; align-items: center; position: relative; }
+.arquivo input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; }
+
+.pilulas { display: flex; gap: .5rem; overflow-x: auto; padding: .25rem 1rem; scrollbar-width: none; }
+.pilulas button { flex: none; background: none; border: 1px solid var(--line); border-radius: 2rem; }
+.pilulas button[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
+
+.lista { display: grid; gap: .5rem; padding: 0 1rem 1rem; align-content: start; }
+.lista.capas { grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .75rem; }
+.canal { display: flex; align-items: center; gap: .75rem; text-align: left; background: var(--surface); border-radius: .625rem; overflow-wrap: anywhere; }
+.canal img { width: 2.75rem; height: 2.75rem; object-fit: contain; flex: none; }
+.titulo { padding: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; background: var(--surface); border-radius: .625rem; overflow: hidden; text-align: left; }
+.titulo .capa { aspect-ratio: 2 / 3; background: var(--surface-2); }
+.titulo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.titulo span { padding: .4rem .5rem; font-size: .8125rem; line-height: 1.2; overflow-wrap: anywhere; }
+
+.form { display: grid; gap: .75rem; background: var(--surface); border-radius: .625rem; padding: 1rem; }
+.form label { display: grid; gap: .25rem; font-weight: 700; }
+.chave { display: flex; justify-content: space-between; align-items: center; gap: 1rem; background: none; padding: 0; text-align: left; }
+.chave::after { content: "Não"; flex: none; padding: .2rem .8rem; border-radius: 2rem; background: #7d8373; color: #000; }
+.chave[aria-checked="true"]::after { content: "Sim"; background: var(--lime); }
+#diag { background: var(--surface); border-radius: .625rem; padding: .75rem; font: 12px/1.6 ui-monospace, monospace; white-space: pre-wrap; word-break: break-word; }
+
+@media (min-width: 900px) {
+  body { padding: 0 0 0 7rem; }
+  .abas { top: 0; right: auto; width: 7rem; flex-direction: column; justify-content: center; border: 0; }
+  .abas button { flex: none; }
+  .palco:not(.cheia) { max-width: calc(52vh * 16 / 9); margin-left: 1rem; }
+  .lista:not(.capas) { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+  .form { max-width: 40rem; }
+}
 </style>
 </head>
 <body>
-<main>
-  <h1>gnz.iptv. <small>teste</small></h1>
-  <p>Seus dados ficam só na memória desta página. Se o navegador oferecer para salvar a senha, recuse.</p>
+<header class="topo">gnz<b>.</b>iptv</header>
 
-  <label for="link">Cole o link do fornecedor (opcional, preenche os campos)</label>
-  <input id="link" type="password" autocomplete="off">
-  <label for="servidor">Servidor</label>
-  <input id="servidor" type="url" placeholder="https://servidor.com:porta" autocomplete="off" autocapitalize="off">
-  <label for="usuario">Usuário</label>
-  <input id="usuario" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-  <label for="senha">Senha</label>
-  <input id="senha" type="password" autocomplete="off">
-  <p><button class="primario" id="conectar">Conectar</button></p>
+<nav class="abas" aria-label="Seções">
+  <button data-aba="live">Ao vivo</button>
+  <button data-aba="vod">Filmes</button>
+  <button data-aba="series">Séries</button>
+  <button data-aba="ajustes">Ajustes</button>
+</nav>
 
-  <section id="catalogo" hidden>
-    <h2>Conteúdo</h2>
-    <button id="abaLive">TV ao vivo</button>
-    <button id="abaVod">Filmes</button>
-    <button id="abaSeries">Séries</button>
-    <h2>Categorias</h2>
-    <div id="categorias"></div>
-    <h2>Itens</h2>
-    <div id="itens"></div>
-  </section>
-
-  <h2>Player</h2>
-  <p id="tocando">Nada tocando.</p>
-  <video id="video" controls playsinline></video>
-  <div>
-    <button data-modo="auto" class="ativo">Player automático</button>
-    <button data-modo="nativo">Nativo</button>
-    <button data-modo="hls">hls.js</button>
+<section id="assistindo" hidden>
+  <div class="palco" id="palco">
+    <video id="video" controls playsinline controlslist="nofullscreen"></video>
+    <button class="sair" id="sair" aria-label="Sair da tela cheia" hidden>✕</button>
   </div>
-  <p id="epg"></p>
+  <div class="bloco">
+    <h1 id="tocando" style="font-size:1.125rem"></h1>
+    <p class="muted" id="epg"></p>
+    <div class="linha">
+      <button class="primary" id="cheia">Tela cheia</button>
+      <span class="linha" id="legendas" hidden>
+        <label class="arquivo">Legenda (.srt)<input type="file" id="arquivo" accept=".srt,.vtt,text/vtt,application/x-subrip"></label>
+        <button id="atrasoMenos" hidden>-0,5 s</button>
+        <button id="atrasoMais" hidden>+0,5 s</button>
+      </span>
+    </div>
+  </div>
+</section>
 
+<section id="catalogo" hidden>
+  <div class="pilulas" id="categorias"></div>
+  <div class="bloco">
+    <input id="filtro" type="search" placeholder="Buscar nesta lista" aria-label="Buscar nesta lista">
+    <p class="muted" id="aviso" role="status"></p>
+  </div>
+  <div class="lista" id="itens"></div>
+</section>
+
+<section id="ajustes" class="bloco">
+  <h2>Minha lista</h2>
+  <div class="form">
+    <label>Link do fornecedor (opcional)<input id="link" type="password" autocomplete="off"></label>
+    <label>Servidor<input id="servidor" type="url" placeholder="http://servidor.com:porta" autocomplete="off" autocapitalize="off"></label>
+    <label>Usuário<input id="usuario" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label>Senha<input id="senha" type="password" autocomplete="off"></label>
+    <button class="chave" role="switch" id="lembrar">Lembrar neste aparelho</button>
+    <button class="primary" id="conectar">Conectar</button>
+    <button id="apagar" hidden>Apagar lista salva</button>
+  </div>
+  <p class="muted" id="conta" role="status"></p>
   <h2>Diagnóstico</h2>
   <div id="diag"></div>
-</main>
+</section>
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" integrity="sha384-9v3HcdYrO3D+OPDTjZ40RXocgE4GtXVCd3/mCS62JsM93JXgI1afJVuwjFvsu6ni" crossorigin="anonymous"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var todos = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
   var video = $('video');
-  var conta = null;      // { base, usuario, senha }, só em memória
-  var hls = null;
-  var modo = 'auto';
-  var atual = null;      // item tocando
-  var tipo = 'live';
-  var pedido = 0;        // descarta respostas antigas
+  var noApp = !!(window.Capacitor && window.Capacitor.isNativePlatform());
+  var plugins = noApp ? window.Capacitor.Plugins : {};
+  var CHAVE = 'gnz-iptv-lista';
+  var conta = null, hls = null, atual = null, voltarSerie = null;
+  var aba = 'ajustes', pedido = 0;
+
+  var ABAS = {
+    live: { categorias: 'get_live_categories', itens: 'get_live_streams' },
+    vod: { categorias: 'get_vod_categories', itens: 'get_vod_streams' },
+    series: { categorias: 'get_series_categories', itens: 'get_series' }
+  };
 
   function log(ok, texto) {
-    var marca = ok === true ? '✅ ' : ok === false ? '❌ ' : 'ℹ️ ';
-    $('diag').textContent += marca + texto + '\n';
+    $('diag').textContent += (ok === true ? '✅ ' : ok === false ? '❌ ' : 'ℹ️ ') + texto + '\n';
   }
 
+  function guardar(valor) {
+    try {
+      if (valor) localStorage.setItem(CHAVE, JSON.stringify(valor));
+      else localStorage.removeItem(CHAVE);
+    } catch (e) { log(false, 'Este aparelho não deixou salvar a lista.'); }
+  }
+  function salva() {
+    try { return JSON.parse(localStorage.getItem(CHAVE)); } catch (e) { return null; }
+  }
+
+  function mostrarAba(nova) {
+    aba = nova;
+    todos('.abas button').forEach(function (b) {
+      if (b.dataset.aba === nova) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    $('ajustes').hidden = nova !== 'ajustes';
+    $('catalogo').hidden = nova === 'ajustes';
+    $('assistindo').hidden = nova === 'ajustes' || !atual;
+    if (nova === 'ajustes') { video.pause(); return; }
+    carregarCategorias();
+  }
+  todos('.abas button').forEach(function (b) {
+    b.addEventListener('click', function () { mostrarAba(conta ? b.dataset.aba : 'ajustes'); });
+  });
+
+  /* ---------- Lista ---------- */
   function lerLink() {
     var texto = $('link').value.trim();
     if (!texto) return;
     try {
       var url = new URL(texto);
-      var u = url.searchParams.get('username');
-      var s = url.searchParams.get('password');
-      if (!u || !s) { log(false, 'O link não tem usuário e senha no formato Xtream.'); return; }
+      var u = url.searchParams.get('username'), s = url.searchParams.get('password');
+      if (!u || !s) { $('conta').textContent = 'O link não tem usuário e senha no formato Xtream.'; return; }
       $('servidor').value = url.origin;
       $('usuario').value = u;
       $('senha').value = s;
       $('link').value = '';
-      log(true, 'Campos preenchidos pelo link.');
-    } catch (e) {
-      log(false, 'Não consegui ler esse link.');
-    }
+    } catch (e) { $('conta').textContent = 'Não consegui ler esse link.'; }
   }
   $('link').addEventListener('change', lerLink);
 
@@ -105,10 +199,7 @@
     // no app (página em http) o padrão é http; no site, https
     if (!/^https?:\/\//i.test(s)) s = (location.protocol === 'http:' ? 'http://' : 'https://') + s;
     var url = new URL(s);
-    if (location.protocol === 'https:' && url.protocol === 'http:') {
-      url.protocol = 'https:';
-      log(null, 'O endereço estava em http. Como esta página é https, vou tentar em https.');
-    }
+    if (location.protocol === 'https:' && url.protocol === 'http:') url.protocol = 'https:';
     return url.origin;
   }
 
@@ -124,131 +215,162 @@
     });
   }
 
-  // O navegador não diz o motivo da falha. Um pedido "no-cors" mostra se o servidor ao menos responde.
-  function explicarFalha(erro) {
-    if (erro.name !== 'TypeError') {
-      log(false, 'O servidor respondeu com erro ou formato inesperado (' + (/^HTTP \d+$/.test(erro.message) ? erro.message : erro.name) + ').');
-      return;
-    }
-    fetch(conta.base + '/', { mode: 'no-cors', cache: 'no-store' }).then(function () {
-      log(false, 'O servidor responde, mas o navegador não deixou ler os dados. Causa provável: CORS, ou redirecionamento para http.');
-    }).catch(function () {
-      log(false, 'Não consegui falar com o servidor. Causa provável: sem https nessa porta, certificado inválido ou endereço errado.');
-    });
+  function falha(erro) {
+    var texto = erro.name === 'TypeError' ? 'Não consegui falar com o servidor.' :
+      'Resposta inesperada do servidor (' + (/^HTTP \d+$/.test(erro.message) ? erro.message : erro.name) + ').';
+    log(false, texto);
+    $('aviso').textContent = texto;
+    $('conta').textContent = texto;
   }
 
   $('conectar').addEventListener('click', function () {
     $('diag').textContent = '';
     lerLink();
-    var usuario = $('usuario').value.trim();
-    var senha = $('senha').value;
-    if (!$('servidor').value.trim() || !usuario || !senha) { log(false, 'Preencha servidor, usuário e senha.'); return; }
+    var usuario = $('usuario').value.trim(), senha = $('senha').value;
+    if (!$('servidor').value.trim() || !usuario || !senha) { $('conta').textContent = 'Preencha servidor, usuário e senha.'; return; }
     var base;
     try { base = normalizarServidor($('servidor').value); }
-    catch (e) { log(false, 'Endereço do servidor inválido.'); return; }
+    catch (e) { $('conta').textContent = 'Endereço do servidor inválido.'; return; }
     conta = { base: base, usuario: usuario, senha: senha };
-    $('catalogo').hidden = true;
-    log(null, 'Conectando...');
+    $('conta').textContent = 'Conectando...';
     api().then(function (dados) {
       var u = dados && dados.user_info;
-      if (!u || Number(u.auth) === 0) { log(false, 'Login recusado. Confira usuário e senha.'); return; }
-      log(true, 'Lista lida pelo navegador (sem bloqueio de CORS).');
-      log(u.status === 'Active', 'Situação da conta: ' + (u.status || 'não informada'));
-      if (u.exp_date) log(null, 'Validade: ' + new Date(Number(u.exp_date) * 1000).toLocaleDateString('pt-BR'));
-      if (u.max_connections) log(null, 'Telas simultâneas: ' + u.max_connections);
-      if (u.allowed_output_formats) {
-        log(u.allowed_output_formats.indexOf('m3u8') >= 0, 'Formatos ao vivo: ' + u.allowed_output_formats.join(', '));
-      }
-      $('catalogo').hidden = false;
-      abrirAba('live');
-    }).catch(explicarFalha);
+      if (!u || Number(u.auth) === 0) { conta = null; $('conta').textContent = 'Login recusado. Confira usuário e senha.'; return; }
+      var validade = u.exp_date ? ' · vale até ' + new Date(Number(u.exp_date) * 1000).toLocaleDateString('pt-BR') : '';
+      $('conta').textContent = 'Conectado' + validade;
+      log(true, 'Conectado. Situação: ' + (u.status || 'não informada'));
+      var lembrar = $('lembrar').getAttribute('aria-checked') === 'true';
+      guardar(lembrar ? conta : null);
+      $('apagar').hidden = !lembrar;
+      mostrarAba('live');
+    }).catch(function (e) { falha(e); conta = null; });
   });
 
-  function botao(texto, aoClicar) {
+  $('lembrar').addEventListener('click', function () {
+    var ligado = this.getAttribute('aria-checked') !== 'true';
+    this.setAttribute('aria-checked', String(ligado));
+    if (!ligado) { guardar(null); $('apagar').hidden = true; }
+  });
+  $('apagar').addEventListener('click', function () {
+    guardar(null);
+    conta = null; atual = null; pararPlayer();
+    ['servidor', 'usuario', 'senha'].forEach(function (id) { $(id).value = ''; });
+    $('conta').textContent = 'Lista apagada deste aparelho.';
+    this.hidden = true;
+  });
+
+  /* ---------- Catálogo ---------- */
+  function botao(texto, aoClicar, classe) {
     var b = document.createElement('button');
-    b.textContent = texto;
+    if (classe) b.className = classe;
+    if (texto) b.textContent = texto;
     b.addEventListener('click', aoClicar);
     return b;
   }
 
-  var ABAS = {
-    live: { botao: 'abaLive', categorias: 'get_live_categories', itens: 'get_live_streams', nome: 'TV ao vivo' },
-    vod: { botao: 'abaVod', categorias: 'get_vod_categories', itens: 'get_vod_streams', nome: 'filmes' },
-    series: { botao: 'abaSeries', categorias: 'get_series_categories', itens: 'get_series', nome: 'séries' }
-  };
-
-  function abrirAba(novo) {
-    tipo = novo;
-    var meu = ++pedido;
-    Object.keys(ABAS).forEach(function (k) { $(ABAS[k].botao).classList.toggle('ativo', k === tipo); });
-    $('categorias').textContent = 'Carregando...';
-    $('itens').textContent = '';
-    api(ABAS[tipo].categorias).then(function (lista) {
-      if (meu !== pedido) return;
-      $('categorias').textContent = '';
-      log(lista.length > 0, lista.length + ' categorias de ' + ABAS[tipo].nome);
-      lista.forEach(function (c) {
-        $('categorias').appendChild(botao(c.category_name, function () { abrirCategoria(c.category_id); }));
-      });
-    }).catch(explicarFalha);
+  function cartao(nome, imagem, emCapa, aoClicar) {
+    var b = botao('', aoClicar, emCapa ? 'titulo' : 'canal');
+    var img = document.createElement('img');
+    img.alt = ''; img.loading = 'lazy';
+    img.onerror = function () { img.style.visibility = 'hidden'; };
+    if (imagem) img.src = imagem; else img.style.visibility = 'hidden';
+    var rotulo = document.createElement('span');
+    rotulo.textContent = nome;
+    if (emCapa) {
+      var capa = document.createElement('div');
+      capa.className = 'capa';
+      capa.appendChild(img);
+      b.appendChild(capa);
+    } else b.appendChild(img);
+    b.appendChild(rotulo);
+    return b;
   }
-  Object.keys(ABAS).forEach(function (k) {
-    $(ABAS[k].botao).addEventListener('click', function () { abrirAba(k); });
-  });
 
-  function reproduzir(item) {
-    atual = item;
-    tocar();
-    mostrarProgramacao();
-    video.scrollIntoView({ block: 'center' });
+  function limparItens(capas, aviso) {
+    $('itens').textContent = '';
+    $('itens').className = 'lista' + (capas ? ' capas' : '');
+    $('aviso').textContent = aviso || '';
+    $('filtro').value = '';
+  }
+
+  function carregarCategorias() {
+    var meu = ++pedido, a = aba;
+    voltarSerie = null;
+    $('categorias').textContent = '';
+    limparItens(a !== 'live', 'Carregando...');
+    api(ABAS[a].categorias).then(function (lista) {
+      if (meu !== pedido) return;
+      $('aviso').textContent = lista.length ? '' : 'Nada por aqui nesta lista.';
+      lista.forEach(function (c) {
+        var b = botao(c.category_name, function () {
+          todos('#categorias button').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+          abrirCategoria(c.category_id);
+        });
+        b.setAttribute('aria-pressed', 'false');
+        $('categorias').appendChild(b);
+      });
+      if (lista.length) $('categorias').firstChild.click();
+    }).catch(falha);
   }
 
   function abrirCategoria(id) {
-    var meu = ++pedido;
-    var t = tipo;
-    $('itens').textContent = 'Carregando...';
-    api(ABAS[t].itens, { category_id: id }).then(function (lista) {
+    var meu = ++pedido, a = aba;
+    voltarSerie = null;
+    limparItens(a !== 'live', 'Carregando...');
+    api(ABAS[a].itens, { category_id: id }).then(function (lista) {
       if (meu !== pedido) return;
-      $('itens').textContent = '';
-      lista.slice(0, 200).forEach(function (item) {
-        $('itens').appendChild(botao(item.name, function () {
-          if (t === 'series') { abrirSerie(item, id); return; }
-          reproduzir({ tipo: t, id: item.stream_id, nome: item.name, ext: item.container_extension || 'mp4' });
+      $('aviso').textContent = lista.length ? '' : 'Categoria vazia.';
+      lista.forEach(function (item) {
+        $('itens').appendChild(cartao(item.name, item.stream_icon || item.cover, a !== 'live', function () {
+          if (a === 'series') { abrirSerie(item, id); return; }
+          reproduzir({ tipo: a, id: item.stream_id, nome: item.name, ext: item.container_extension || 'mp4' });
         }));
       });
-    }).catch(explicarFalha);
+    }).catch(falha);
   }
 
   function abrirSerie(serie, categoria) {
     var meu = ++pedido;
-    $('itens').textContent = 'Carregando...';
+    limparItens(false, 'Carregando...');
+    voltarSerie = function () { abrirCategoria(categoria); };
     api('get_series_info', { series_id: serie.series_id }).then(function (info) {
       if (meu !== pedido) return;
       var temporadas = (info && info.episodes) || {};
       var chaves = Object.keys(temporadas).sort(function (a, b) { return Number(a) - Number(b); });
-      var barra = document.createElement('div');
-      var episodios = document.createElement('div');
-      $('itens').textContent = '';
-      $('itens').appendChild(botao('← Voltar às séries', function () { abrirCategoria(categoria); }));
+      $('aviso').textContent = serie.name;
+      var barra = document.createElement('div'); barra.className = 'linha';
+      var episodios = document.createElement('div'); episodios.className = 'lista'; episodios.style.padding = '0';
+      $('itens').appendChild(botao('← Voltar às séries', function () { voltarSerie(); }));
       $('itens').appendChild(barra);
       $('itens').appendChild(episodios);
-      if (!chaves.length) { log(false, 'Série sem episódios na lista.'); return; }
-      function mostrar(chave) {
+      if (!chaves.length) { $('aviso').textContent = 'Série sem episódios na lista.'; return; }
+      function mostrar(chave, escolhido) {
+        Array.prototype.forEach.call(barra.children, function (o) { o.className = o === escolhido ? 'primary' : ''; });
         episodios.textContent = '';
         temporadas[chave].forEach(function (ep) {
           var nome = ep.title || (serie.name + ' ' + ep.episode_num);
           episodios.appendChild(botao(nome, function () {
             reproduzir({ tipo: 'series', id: ep.id, nome: nome, ext: ep.container_extension || 'mp4' });
-          }));
+          }, 'canal'));
         });
       }
-      chaves.forEach(function (chave) {
-        barra.appendChild(botao('Temporada ' + (temporadas[chave][0].season || chave), function () { mostrar(chave); }));
+      var botoes = chaves.map(function (chave) {
+        var b = botao('Temporada ' + chave, function () { mostrar(chave, b); });
+        barra.appendChild(b);
+        return b;
       });
-      mostrar(chaves[0]);
-    }).catch(explicarFalha);
+      mostrar(chaves[0], botoes[0]);
+    }).catch(falha);
   }
 
+  $('filtro').addEventListener('input', function () {
+    var termo = this.value.trim().toLowerCase();
+    todos('#itens .canal, #itens .titulo').forEach(function (b) {
+      b.hidden = b.textContent.toLowerCase().indexOf(termo) < 0;
+    });
+  });
+
+  /* ---------- Player ---------- */
   function enderecoDoVideo() {
     var pasta = { live: 'live', vod: 'movie', series: 'series' }[atual.tipo];
     var ext = atual.tipo === 'live' ? 'm3u8' : atual.ext;
@@ -262,61 +384,42 @@
     video.load();
   }
 
-  function tocar() {
-    if (!atual) return;
+  function reproduzir(item) {
+    atual = item;
     pararPlayer();
+    tirarLegenda();
+    $('assistindo').hidden = false;
+    $('tocando').textContent = item.nome;
+    $('legendas').hidden = item.tipo === 'live';
     var url = enderecoDoVideo();
-    var ehHls = atual.tipo === 'live' || atual.ext === 'm3u8';
-    var temHls = window.Hls && window.Hls.isSupported();
     var naTv = /Web0S|webOS/i.test(navigator.userAgent);
-    // no app instalado o player nativo funciona e o hls.js não
-    var noApp = !!(window.Capacitor && window.Capacitor.isNativePlatform());
-    var usarHls = ehHls && temHls && (modo === 'hls' || (modo === 'auto' && !naTv && !noApp));
-    $('tocando').textContent = atual.nome;
-    log(null, 'Tocando ' + (atual.tipo === 'live' ? 'canal' : (atual.tipo === 'vod' ? 'filme' : 'episódio') + ' (' + atual.ext + ')') + ' com ' + (usarHls ? 'hls.js' : 'player nativo'));
-    if (modo === 'hls' && !usarHls) log(null, 'hls.js não se aplica aqui; usei o nativo.');
+    // No app e na TV o player nativo é o caminho; no site de computador, hls.js.
+    var usarHls = item.tipo === 'live' && !noApp && !naTv && window.Hls && window.Hls.isSupported();
+    log(null, 'Tocando ' + item.tipo + (item.tipo === 'live' ? '' : ' (' + item.ext + ')') + ' com ' + (usarHls ? 'hls.js' : 'player nativo'));
     if (usarHls) {
-      var reparos = 0;
       hls = new window.Hls();
-      hls.on(window.Hls.Events.ERROR, function (_, d) {
-        if (!d.fatal) return;
-        var status = d.response && d.response.code ? ', HTTP ' + d.response.code : '';
-        log(false, 'Falha no hls.js: ' + d.details + status);
-        if (d.type === 'mediaError' && reparos++ < 1) hls.recoverMediaError();
-      });
+      hls.on(window.Hls.Events.ERROR, function (_, d) { if (d.fatal) log(false, 'Falha no hls.js: ' + d.details); });
       hls.loadSource(url);
       hls.attachMedia(video);
-    } else {
-      video.src = url;
-    }
+    } else video.src = url;
     var p = video.play();
-    if (p) p.catch(function (e) {
-      if (e.name === 'NotAllowedError') log(null, 'Aperte o play no vídeo para começar.');
-    });
+    if (p) p.catch(function () {});
+    window.scrollTo(0, 0);
+    mostrarProgramacao();
   }
 
-  video.addEventListener('playing', function () {
-    log(true, 'Vídeo tocando (' + video.videoWidth + 'x' + video.videoHeight + ').');
-  });
+  video.addEventListener('playing', function () { log(true, 'Vídeo tocando (' + video.videoWidth + 'x' + video.videoHeight + ').'); });
   video.addEventListener('error', function () {
-    var e = video.error;
-    if (!video.getAttribute('src') && !hls) return;
-    var motivos = { 1: 'interrompido', 2: 'rede', 3: 'codec não decodificado', 4: 'formato não suportado ou endereço bloqueado' };
-    log(false, 'Falha no vídeo: ' + (motivos[e && e.code] || 'desconhecida'));
-  });
-
-  Array.prototype.forEach.call(document.querySelectorAll('[data-modo]'), function (b) {
-    b.addEventListener('click', function () {
-      modo = b.dataset.modo;
-      Array.prototype.forEach.call(document.querySelectorAll('[data-modo]'), function (o) { o.classList.toggle('ativo', o === b); });
-      tocar();
-    });
+    if (!video.getAttribute('src')) return;
+    var motivos = { 1: 'interrompido', 2: 'rede', 3: 'codec não suportado', 4: 'formato não suportado ou endereço bloqueado' };
+    var texto = 'Falha no vídeo: ' + (motivos[video.error && video.error.code] || 'desconhecida');
+    log(false, texto);
+    $('epg').textContent = texto;
   });
 
   function decodificar(base64) {
     try {
-      var bytes = Uint8Array.from(atob(base64), function (c) { return c.charCodeAt(0); });
-      return new TextDecoder().decode(bytes);
+      return new TextDecoder().decode(Uint8Array.from(atob(base64), function (c) { return c.charCodeAt(0); }));
     } catch (e) { return base64; }
   }
 
@@ -325,41 +428,115 @@
     $('epg').textContent = '';
     if (item.tipo !== 'live') return;
     api('get_short_epg', { stream_id: item.id, limit: 2 }).then(function (d) {
-      if (item !== atual) return;
       var lista = (d && d.epg_listings) || [];
-      if (!lista.length) { log(false, 'Sem programação para este canal.'); return; }
-      $('epg').textContent = 'Agora: ' + decodificar(lista[0].title) + (lista[1] ? ' | Depois: ' + decodificar(lista[1].title) : '');
-      log(true, 'Programação recebida.');
+      if (item !== atual || !lista.length) return;
+      $('epg').textContent = 'Agora: ' + decodificar(lista[0].title) + (lista[1] ? ' · Depois: ' + decodificar(lista[1].title) : '');
     }).catch(function () { log(false, 'Não consegui ler a programação.'); });
   }
 
-  // Controle remoto: setas movem o foco, OK aciona, Voltar para o vídeo.
+  /* ---------- Legenda a partir de um arquivo do aparelho ---------- */
+  var faixa = null;
+  function tirarLegenda() {
+    if (faixa) { URL.revokeObjectURL(faixa.src); faixa.track.mode = 'disabled'; faixa.remove(); faixa = null; }
+    $('arquivo').value = '';
+    $('atrasoMenos').hidden = $('atrasoMais').hidden = true;
+  }
+  $('arquivo').addEventListener('change', function () {
+    var arquivo = this.files && this.files[0];
+    if (!arquivo) return;
+    arquivo.arrayBuffer().then(function (bytes) {
+      var texto;
+      // muitas legendas em português vêm em Windows-1252
+      try { texto = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+      catch (e) { texto = new TextDecoder('windows-1252').decode(bytes); }
+      texto = texto.replace(/^\uFEFF/, '').replace(/\r/g, '');
+      if (!/^WEBVTT/.test(texto)) texto = 'WEBVTT\n\n' + texto.replace(/(\d\d:\d\d:\d\d),(\d{3})/g, '$1.$2');
+      tirarLegenda();
+      faixa = document.createElement('track');
+      faixa.kind = 'subtitles'; faixa.label = 'Arquivo'; faixa.srclang = 'pt'; faixa.default = true;
+      faixa.src = URL.createObjectURL(new Blob([texto], { type: 'text/vtt' }));
+      video.appendChild(faixa);
+      faixa.track.mode = 'showing';
+      $('atrasoMenos').hidden = $('atrasoMais').hidden = false;
+      log(true, 'Legenda carregada.');
+    });
+  });
+  function ajustar(segundos) {
+    var cues = faixa && faixa.track.cues;
+    if (!cues) return;
+    Array.prototype.forEach.call(cues, function (c) {
+      c.startTime = Math.max(0, c.startTime + segundos);
+      c.endTime = Math.max(0.1, c.endTime + segundos);
+    });
+  }
+  $('atrasoMenos').addEventListener('click', function () { ajustar(-0.5); });
+  $('atrasoMais').addEventListener('click', function () { ajustar(0.5); });
+
+  /* ---------- Tela cheia deitada ---------- */
+  function tentar(f) { try { var p = f(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+  function telaCheia(ligar) {
+    var palco = $('palco');
+    palco.classList.toggle('cheia', ligar);
+    $('sair').hidden = !ligar;
+    document.body.style.overflow = ligar ? 'hidden' : '';
+    if (noApp) {
+      tentar(function () { return ligar ? plugins.ScreenOrientation.lock({ orientation: 'landscape' }) : plugins.ScreenOrientation.unlock(); });
+      tentar(function () { return ligar ? plugins.StatusBar.hide() : plugins.StatusBar.show(); });
+    } else if (ligar) {
+      tentar(function () { return palco.requestFullscreen().then(function () { return screen.orientation.lock('landscape'); }); });
+    } else if (document.fullscreenElement) {
+      tentar(function () { return document.exitFullscreen(); });
+    }
+  }
+  $('cheia').addEventListener('click', function () { telaCheia(true); });
+  $('sair').addEventListener('click', function () { telaCheia(false); });
+  document.addEventListener('fullscreenchange', function () {
+    if (!document.fullscreenElement && $('palco').classList.contains('cheia') && !noApp) telaCheia(false);
+  });
+
+  /* ---------- Voltar (Android e controle remoto) e setas ---------- */
+  function voltar() {
+    if ($('palco').classList.contains('cheia')) telaCheia(false);
+    else if (voltarSerie && aba === 'series') voltarSerie();
+    else if (conta && aba === 'ajustes') mostrarAba('live');
+    else return false;
+    return true;
+  }
+  if (noApp && plugins.App) plugins.App.addListener('backButton', function () { if (!voltar()) plugins.App.exitApp(); });
+
   document.addEventListener('keydown', function (ev) {
-    if (ev.keyCode === 461) { pararPlayer(); $('tocando').textContent = 'Nada tocando.'; ev.preventDefault(); return; }
+    if (ev.keyCode === 461 || ev.key === 'Escape') { if (voltar()) ev.preventDefault(); return; }
     var dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
     if (!dir) return;
     var el = document.activeElement;
     if (el && el.tagName === 'INPUT' && dir[0] !== 0) return;
-    var alvos = Array.prototype.filter.call(document.querySelectorAll('input, button, video'), function (a) { return a.offsetParent !== null; });
-    if (alvos.indexOf(el) < 0) { alvos[0].focus(); ev.preventDefault(); return; }
-    var r = el.getBoundingClientRect();
-    var melhor = null, menor = Infinity;
+    var alvos = todos('input:not([type="file"]), button, video').filter(function (a) { return a.getClientRects().length > 0; });
+    if (alvos.indexOf(el) < 0) { if (alvos[0]) alvos[0].focus(); ev.preventDefault(); return; }
+    var r = el.getBoundingClientRect(), melhor = null, menor = Infinity;
     alvos.forEach(function (a) {
       if (a === el) return;
       var q = a.getBoundingClientRect();
       var dx = (q.left + q.width / 2) - (r.left + r.width / 2);
       var dy = (q.top + q.height / 2) - (r.top + r.height / 2);
       var frente = dx * dir[0] + dy * dir[1];
-      // para cima e para baixo exige estar em outra linha; para os lados, na mesma
+      if (frente <= 0) return;
       if (dir[1] !== 0 && (dir[1] > 0 ? q.top < r.bottom - 1 : q.bottom > r.top + 1)) return;
-      if (dir[0] !== 0 && (Math.abs(dy) > r.height / 2 || frente <= 0)) return;
-      var nota = frente + Math.abs(dir[0] ? dy : dx) * (dir[1] ? 0.3 : 2);
+      var nota = frente + Math.abs(dir[0] ? dy : dx) * (dir[1] ? 0.3 : 3);
       if (nota < menor) { menor = nota; melhor = a; }
     });
-    if (melhor) { melhor.focus(); melhor.scrollIntoView({ block: 'nearest' }); ev.preventDefault(); }
+    if (melhor) { melhor.focus(); melhor.scrollIntoView({ block: 'nearest', inline: 'nearest' }); ev.preventDefault(); }
   });
 
-  if (!window.Hls) log(null, 'hls.js não carregou; só o player nativo está disponível.');
+  /* ---------- Início ---------- */
+  var lista = salva();
+  $('lembrar').setAttribute('aria-checked', String(noApp || !!lista));
+  mostrarAba('ajustes');
+  if (lista && lista.base) {
+    $('servidor').value = lista.base;
+    $('usuario').value = lista.usuario;
+    $('senha').value = lista.senha;
+    $('conectar').click();
+  }
 })();
 </script>
 </body>
