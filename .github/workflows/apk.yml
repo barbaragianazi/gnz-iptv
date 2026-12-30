@@ -27,6 +27,7 @@ jobs:
           mkdir -p www && cp -r ../index.html ../fonts www/
           npm install --no-audit --no-fund
           npx cap add android
+          cp nativo/MainActivity.java android/app/src/main/java/br/gnz/iptv/MainActivity.java
           # permite falar com o servidor em http
           sed -i 's|<application|<application android:usesCleartextTraffic="true"|' android/app/src/main/AndroidManifest.xml
           grep -q usesCleartextTraffic android/app/src/main/AndroidManifest.xml

@@ -38,6 +38,8 @@ button:focus-visible, input:focus-visible, .arquivo:focus-within { outline: 3px 
 .palco { background: #000; position: relative; }
 video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
 .sair { position: absolute; z-index: 2; top: .75rem; right: .75rem; min-width: 2.75rem; background: rgba(0, 0, 0, .55); border-radius: 50%; }
+.preencher { position: absolute; z-index: 2; top: .75rem; right: 4.25rem; background: rgba(0, 0, 0, .55); border-radius: 2rem; }
+.palco.cheia.zoom video { object-fit: cover; }
 .palco.cheia { position: fixed; z-index: 100; inset: 0; }
 .palco.cheia video { width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; }
 
@@ -90,6 +92,7 @@ video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
   <div class="palco" id="palco">
     <video id="video" controls playsinline controlslist="nofullscreen"></video>
     <button class="sair" id="sair" aria-label="Sair da tela cheia" hidden>✕</button>
+    <button class="preencher" id="preencher" aria-pressed="false" hidden>Preencher</button>
   </div>
   <div class="bloco">
     <h1 id="tocando" style="font-size:1.125rem"></h1>
@@ -477,17 +480,20 @@ video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
   function telaCheia(ligar) {
     var palco = $('palco');
     palco.classList.toggle('cheia', ligar);
-    $('sair').hidden = !ligar;
+    $('sair').hidden = $('preencher').hidden = !ligar;
     document.body.style.overflow = ligar ? 'hidden' : '';
     if (noApp) {
       tentar(function () { return ligar ? plugins.ScreenOrientation.lock({ orientation: 'landscape' }) : plugins.ScreenOrientation.unlock(); });
-      tentar(function () { return ligar ? plugins.StatusBar.hide() : plugins.StatusBar.show(); });
+      tentar(function () { return plugins.Tela.cheia({ ligar: ligar }); });
     } else if (ligar) {
       tentar(function () { return palco.requestFullscreen().then(function () { return screen.orientation.lock('landscape'); }); });
     } else if (document.fullscreenElement) {
       tentar(function () { return document.exitFullscreen(); });
     }
   }
+  $('preencher').addEventListener('click', function () {
+    this.setAttribute('aria-pressed', String($('palco').classList.toggle('zoom')));
+  });
   $('cheia').addEventListener('click', function () { telaCheia(true); });
   $('sair').addEventListener('click', function () { telaCheia(false); });
   document.addEventListener('fullscreenchange', function () {
