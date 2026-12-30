@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>gnz.iptv. | teste</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: #0d0d0d; color: #f2f2f2; font: 16px/1.4 system-ui, sans-serif; }
+  main { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 24px 0 8px; }
+  p { margin: 4px 0; color: #bbb; }
+  label { display: block; margin: 12px 0 4px; }
+  input { width: 100%; padding: 12px; font-size: 16px; border-radius: 8px; border: 2px solid #333; background: #1a1a1a; color: #fff; }
+  button { padding: 12px 16px; margin: 4px 4px 0 0; font-size: 16px; border-radius: 8px; border: 2px solid #333; background: #1a1a1a; color: #fff; cursor: pointer; }
+  button.primario, button.ativo { background: #ccff00; border-color: #ccff00; color: #000; }
+  button:focus, input:focus { outline: 4px solid #ccff00; outline-offset: 2px; }
+  video { width: 100%; max-height: 60vh; background: #000; border-radius: 8px; }
+  #diag { background: #151515; border-radius: 8px; padding: 12px; font: 13px/1.6 monospace; white-space: pre-wrap; word-break: break-word; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>gnz.iptv. <small>teste</small></h1>
+  <p>Seus dados ficam só na memória desta página. Se o navegador oferecer para salvar a senha, recuse.</p>
+
+  <label for="link">Cole o link do fornecedor (opcional, preenche os campos)</label>
+  <input id="link" type="password" autocomplete="off">
+  <label for="servidor">Servidor</label>
+  <input id="servidor" type="url" placeholder="https://servidor.com:porta" autocomplete="off" autocapitalize="off">
+  <label for="usuario">Usuário</label>
+  <input id="usuario" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <label for="senha">Senha</label>
+  <input id="senha" type="password" autocomplete="off">
+  <p><button class="primario" id="conectar">Conectar</button></p>
+
+  <section id="catalogo" hidden>
+    <h2>Conteúdo</h2>
+    <button id="abaLive">TV ao vivo</button>
+    <button id="abaVod">Filmes</button>
+    <h2>Categorias</h2>
+    <div id="categorias"></div>
+    <h2>Itens</h2>
+    <div id="itens"></div>
+  </section>
+
+  <h2>Player</h2>
+  <p id="tocando">Nada tocando.</p>
+  <video id="video" controls playsinline></video>
+  <div>
+    <button data-modo="auto" class="ativo">Player automático</button>
+    <button data-modo="nativo">Nativo</button>
+    <button data-modo="hls">hls.js</button>
+  </div>
+  <p id="epg"></p>
+
+  <h2>Diagnóstico</h2>
+  <div id="diag"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" integrity="sha384-9v3HcdYrO3D+OPDTjZ40RXocgE4GtXVCd3/mCS62JsM93JXgI1afJVuwjFvsu6ni" crossorigin="anonymous"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var video = $('video');
+  var conta = null;      // { base, usuario, senha }, só em memória
+  var hls = null;
+  var modo = 'auto';
+  var atual = null;      // item tocando
+  var tipo = 'live';
+  var pedido = 0;        // descarta respostas antigas
+
+  function log(ok, texto) {
+    var marca = ok === true ? '✅ ' : ok === false ? '❌ ' : 'ℹ️ ';
+    $('diag').textContent += marca + texto + '\n';
+  }
+
+  function lerLink() {
+    var texto = $('link').value.trim();
+    if (!texto) return;
+    try {
+      var url = new URL(texto);
+      var u = url.searchParams.get('username');
+      var s = url.searchParams.get('password');
+      if (!u || !s) { log(false, 'O link não tem usuário e senha no formato Xtream.'); return; }
+      $('servidor').value = url.origin;
+      $('usuario').value = u;
+      $('senha').value = s;
+      $('link').value = '';
+      log(true, 'Campos preenchidos pelo link.');
+    } catch (e) {
+      log(false, 'Não consegui ler esse link.');
+    }
+  }
+  $('link').addEventListener('change', lerLink);
+
+  function normalizarServidor(texto) {
+    var s = texto.trim();
+    if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+    var url = new URL(s);
+    if (location.protocol === 'https:' && url.protocol === 'http:') {
+      url.protocol = 'https:';
+      log(null, 'O endereço estava em http. Como esta página é https, vou tentar em https.');
+    }
+    return url.origin;
+  }
+
+  function api(acao, extras) {
+    var url = new URL(conta.base + '/player_api.php');
+    url.searchParams.set('username', conta.usuario);
+    url.searchParams.set('password', conta.senha);
+    if (acao) url.searchParams.set('action', acao);
+    Object.keys(extras || {}).forEach(function (k) { url.searchParams.set(k, extras[k]); });
+    return fetch(url.href, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  // O navegador não diz o motivo da falha. Um pedido "no-cors" mostra se o servidor ao menos responde.
+  function explicarFalha(erro) {
+    if (erro.name !== 'TypeError') {
+      log(false, 'O servidor respondeu com erro ou formato inesperado (' + (/^HTTP \d+$/.test(erro.message) ? erro.message : erro.name) + ').');
+      return;
+    }
+    fetch(conta.base + '/', { mode: 'no-cors', cache: 'no-store' }).then(function () {
+      log(false, 'O servidor responde, mas o navegador não deixou ler os dados. Causa provável: CORS, ou redirecionamento para http.');
+    }).catch(function () {
+      log(false, 'Não consegui falar com o servidor. Causa provável: sem https nessa porta, certificado inválido ou endereço errado.');
+    });
+  }
+
+  $('conectar').addEventListener('click', function () {
+    $('diag').textContent = '';
+    lerLink();
+    var usuario = $('usuario').value.trim();
+    var senha = $('senha').value;
+    if (!$('servidor').value.trim() || !usuario || !senha) { log(false, 'Preencha servidor, usuário e senha.'); return; }
+    var base;
+    try { base = normalizarServidor($('servidor').value); }
+    catch (e) { log(false, 'Endereço do servidor inválido.'); return; }
+    conta = { base: base, usuario: usuario, senha: senha };
+    $('catalogo').hidden = true;
+    log(null, 'Conectando...');
+    api().then(function (dados) {
+      var u = dados && dados.user_info;
+      if (!u || Number(u.auth) === 0) { log(false, 'Login recusado. Confira usuário e senha.'); return; }
+      log(true, 'Lista lida pelo navegador (sem bloqueio de CORS).');
+      log(u.status === 'Active', 'Situação da conta: ' + (u.status || 'não informada'));
+      if (u.exp_date) log(null, 'Validade: ' + new Date(Number(u.exp_date) * 1000).toLocaleDateString('pt-BR'));
+      if (u.max_connections) log(null, 'Telas simultâneas: ' + u.max_connections);
+      if (u.allowed_output_formats) {
+        log(u.allowed_output_formats.indexOf('m3u8') >= 0, 'Formatos ao vivo: ' + u.allowed_output_formats.join(', '));
+      }
+      $('catalogo').hidden = false;
+      abrirAba('live');
+    }).catch(explicarFalha);
+  });
+
+  function botao(texto, aoClicar) {
+    var b = document.createElement('button');
+    b.textContent = texto;
+    b.addEventListener('click', aoClicar);
+    return b;
+  }
+
+  function abrirAba(novo) {
+    tipo = novo;
+    var meu = ++pedido;
+    $('abaLive').classList.toggle('ativo', tipo === 'live');
+    $('abaVod').classList.toggle('ativo', tipo === 'vod');
+    $('categorias').textContent = 'Carregando...';
+    $('itens').textContent = '';
+    api(tipo === 'live' ? 'get_live_categories' : 'get_vod_categories').then(function (lista) {
+      if (meu !== pedido) return;
+      $('categorias').textContent = '';
+      log(lista.length > 0, lista.length + ' categorias de ' + (tipo === 'live' ? 'TV ao vivo' : 'filmes'));
+      lista.slice(0, 30).forEach(function (c) {
+        $('categorias').appendChild(botao(c.category_name, function () { abrirCategoria(c.category_id); }));
+      });
+    }).catch(explicarFalha);
+  }
+  $('abaLive').addEventListener('click', function () { abrirAba('live'); });
+  $('abaVod').addEventListener('click', function () { abrirAba('vod'); });
+
+  function abrirCategoria(id) {
+    var meu = ++pedido;
+    var t = tipo;
+    $('itens').textContent = 'Carregando...';
+    api(t === 'live' ? 'get_live_streams' : 'get_vod_streams', { category_id: id }).then(function (lista) {
+      if (meu !== pedido) return;
+      $('itens').textContent = '';
+      lista.slice(0, 40).forEach(function (item) {
+        $('itens').appendChild(botao(item.name, function () {
+          atual = { tipo: t, id: item.stream_id, nome: item.name, ext: item.container_extension || 'mp4' };
+          tocar();
+          mostrarProgramacao();
+        }));
+      });
+    }).catch(explicarFalha);
+  }
+
+  function enderecoDoVideo() {
+    var pasta = atual.tipo === 'live' ? 'live' : 'movie';
+    var ext = atual.tipo === 'live' ? 'm3u8' : atual.ext;
+    return conta.base + '/' + pasta + '/' + encodeURIComponent(conta.usuario) + '/' +
+      encodeURIComponent(conta.senha) + '/' + encodeURIComponent(atual.id) + '.' + encodeURIComponent(ext);
+  }
+
+  function pararPlayer() {
+    if (hls) { hls.destroy(); hls = null; }
+    video.removeAttribute('src');
+    video.load();
+  }
+
+  function tocar() {
+    if (!atual) return;
+    pararPlayer();
+    var url = enderecoDoVideo();
+    var ehHls = atual.tipo === 'live' || atual.ext === 'm3u8';
+    var temHls = window.Hls && window.Hls.isSupported();
+    var naTv = /Web0S|webOS/i.test(navigator.userAgent);
+    var usarHls = ehHls && temHls && (modo === 'hls' || (modo === 'auto' && !naTv));
+    $('tocando').textContent = atual.nome;
+    log(null, 'Tocando ' + (atual.tipo === 'live' ? 'canal' : 'filme (' + atual.ext + ')') + ' com ' + (usarHls ? 'hls.js' : 'player nativo'));
+    if (modo === 'hls' && !usarHls) log(null, 'hls.js não se aplica aqui; usei o nativo.');
+    if (usarHls) {
+      var reparos = 0;
+      hls = new window.Hls();
+      hls.on(window.Hls.Events.ERROR, function (_, d) {
+        if (!d.fatal) return;
+        var status = d.response && d.response.code ? ', HTTP ' + d.response.code : '';
+        log(false, 'Falha no hls.js: ' + d.details + status);
+        if (d.type === 'mediaError' && reparos++ < 1) hls.recoverMediaError();
+      });
+      hls.loadSource(url);
+      hls.attachMedia(video);
+    } else {
+      video.src = url;
+    }
+    var p = video.play();
+    if (p) p.catch(function (e) {
+      if (e.name === 'NotAllowedError') log(null, 'Aperte o play no vídeo para começar.');
+    });
+  }
+
+  video.addEventListener('playing', function () {
+    log(true, 'Vídeo tocando (' + video.videoWidth + 'x' + video.videoHeight + ').');
+  });
+  video.addEventListener('error', function () {
+    var e = video.error;
+    if (!video.getAttribute('src') && !hls) return;
+    var motivos = { 1: 'interrompido', 2: 'rede', 3: 'codec não decodificado', 4: 'formato não suportado ou endereço bloqueado' };
+    log(false, 'Falha no vídeo: ' + (motivos[e && e.code] || 'desconhecida'));
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-modo]'), function (b) {
+    b.addEventListener('click', function () {
+      modo = b.dataset.modo;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-modo]'), function (o) { o.classList.toggle('ativo', o === b); });
+      tocar();
+    });
+  });
+
+  function decodificar(base64) {
+    try {
+      var bytes = Uint8Array.from(atob(base64), function (c) { return c.charCodeAt(0); });
+      return new TextDecoder().decode(bytes);
+    } catch (e) { return base64; }
+  }
+
+  function mostrarProgramacao() {
+    var item = atual;
+    $('epg').textContent = '';
+    if (item.tipo !== 'live') return;
+    api('get_short_epg', { stream_id: item.id, limit: 2 }).then(function (d) {
+      if (item !== atual) return;
+      var lista = (d && d.epg_listings) || [];
+      if (!lista.length) { log(false, 'Sem programação para este canal.'); return; }
+      $('epg').textContent = 'Agora: ' + decodificar(lista[0].title) + (lista[1] ? ' | Depois: ' + decodificar(lista[1].title) : '');
+      log(true, 'Programação recebida.');
+    }).catch(function () { log(false, 'Não consegui ler a programação.'); });
+  }
+
+  // Controle remoto: setas movem o foco, OK aciona, Voltar para o vídeo.
+  document.addEventListener('keydown', function (ev) {
+    if (ev.keyCode === 461) { pararPlayer(); $('tocando').textContent = 'Nada tocando.'; ev.preventDefault(); return; }
+    var dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+    if (!dir) return;
+    var el = document.activeElement;
+    if (el && el.tagName === 'INPUT' && dir[0] !== 0) return;
+    var alvos = Array.prototype.filter.call(document.querySelectorAll('input, button, video'), function (a) { return a.offsetParent !== null; });
+    if (alvos.indexOf(el) < 0) { alvos[0].focus(); ev.preventDefault(); return; }
+    var r = el.getBoundingClientRect();
+    var melhor = null, menor = Infinity;
+    alvos.forEach(function (a) {
+      if (a === el) return;
+      var q = a.getBoundingClientRect();
+      var dx = (q.left + q.width / 2) - (r.left + r.width / 2);
+      var dy = (q.top + q.height / 2) - (r.top + r.height / 2);
+      var frente = dx * dir[0] + dy * dir[1];
+      // para cima e para baixo exige estar em outra linha; para os lados, na mesma
+      if (dir[1] !== 0 && (dir[1] > 0 ? q.top < r.bottom - 1 : q.bottom > r.top + 1)) return;
+      if (dir[0] !== 0 && (Math.abs(dy) > r.height / 2 || frente <= 0)) return;
+      var nota = frente + Math.abs(dir[0] ? dy : dx) * (dir[1] ? 0.3 : 2);
+      if (nota < menor) { menor = nota; melhor = a; }
+    });
+    if (melhor) { melhor.focus(); melhor.scrollIntoView({ block: 'nearest' }); ev.preventDefault(); }
+  });
+
+  if (!window.Hls) log(null, 'hls.js não carregou; só o player nativo está disponível.');
+})();
+</script>
+</body>
+</html>
