@@ -1,0 +1,7 @@
+{
+  "appId": "br.gnz.iptv",
+  "appName": "gnz.iptv",
+  "webDir": "www",
+  "server": { "androidScheme": "http", "cleartext": true },
+  "android": { "allowMixedContent": true }
+}

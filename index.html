@@ -101,7 +101,8 @@
 
   function normalizarServidor(texto) {
     var s = texto.trim();
-    if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+    // no app (página em http) o padrão é http; no site, https
+    if (!/^https?:\/\//i.test(s)) s = (location.protocol === 'http:' ? 'http://' : 'https://') + s;
     var url = new URL(s);
     if (location.protocol === 'https:' && url.protocol === 'http:') {
       url.protocol = 'https:';
